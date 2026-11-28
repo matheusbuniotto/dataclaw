@@ -15,17 +15,14 @@ logs
 *.log
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
-# Local copies of third-party agent skills. The Pi Durable skill stays tracked.
+# Local AI/editor tooling state and skills
 skills-lock.json
-.agents/skills/code-review/
-.agents/skills/codebase-design/
-.agents/skills/domain-modeling/
-.agents/skills/improve-codebase-architecture/
-.agents/skills/prototype/
-.agents/skills/wizard/
-.agents/skills/writing-for-agents/
+.agents/
+.cursor/
 .gemini/
-/.pi/skills/
+.pi/
+.claude/
+dataclaw-lovable-notes.md
 
 # dotenv environment variable files
 .env
@@ -64,11 +61,6 @@ workspace/memory/*
 /dataclaw.capabilities.json
 # Pre-registration plans a plugin wrote into the workspace (TEATOOLS_PLAN_DIR).
 /workspace/plans/
-
-# Local tooling state and backups
-/.pi/arrakis/
-/.pi/*.bak
-.claude/
 
 # Terraform
 **/.terraform/

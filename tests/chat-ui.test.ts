@@ -8,9 +8,9 @@ import {
     MarkdownView,
     AssistantTurnView,
     ToolInvocationCard,
-} from "../src/console/components/ChatComponents";
-import { transcriptFrom, buildTurns } from "../src/console/api/workspace";
-import type { TranscriptItem } from "../src/console/state/workspace-types";
+} from "../src/frontend/components/ChatComponents";
+import { transcriptFrom, buildTurns } from "../src/backend/api/workspace";
+import type { TranscriptItem } from "../src/backend/state/workspace-types";
 
 describe("Chat UI Improvements", () => {
     it("groups transcript items into user and assistant turns with toolings", () => {

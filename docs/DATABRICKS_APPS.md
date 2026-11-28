@@ -58,7 +58,7 @@ Databricks Apps is a secure, serverless runtime that hosts interactive full-stac
       │ Databricks Managed SQL MCP Server (`/api/2.0/mcp/sql`)         │
       │ - Unity Catalog Metastore & Information Schema                 │
       │ - Serverless SQL Warehouses                                    │
-      │ - Read-only AST validation & Execution                         │
+      │ - Regex/keyword read-only SQL guard & Execution                │
       └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -70,10 +70,10 @@ DataClaw ships with native Databricks Apps manifests ready for deployment:
 
 | File | Purpose |
 | :--- | :--- |
-| [`app.yaml`](file:///Users/matheus/Workspace/code/dataclaw/app.yaml) | Databricks Apps runtime manifest defining entrypoint command and environment. |
-| [`databricks.yml`](file:///Users/matheus/Workspace/code/dataclaw/databricks.yml) | Databricks Asset Bundle (DAB) declaration for Infrastructure-as-Code deployments. |
-| [`deploy/databricks/start.sh`](file:///Users/matheus/Workspace/code/dataclaw/deploy/databricks/start.sh) | Container bootstrap script ensuring Bun runtime is active and launching the console. |
-| [`deploy/databricks/deploy.sh`](file:///Users/matheus/Workspace/code/dataclaw/deploy/databricks/deploy.sh) | Automated 1-click CLI deployment script. |
+| [`app.yaml`](../app.yaml) | Databricks Apps runtime manifest defining entrypoint command and environment. |
+| [`databricks.yml`](../databricks.yml) | Databricks Asset Bundle (DAB) declaration for Infrastructure-as-Code deployments. |
+| [`deploy/databricks/start.sh`](../deploy/databricks/start.sh) | Container bootstrap script ensuring Bun runtime is active and launching the console. |
+| [`deploy/databricks/deploy.sh`](../deploy/databricks/deploy.sh) | Automated 1-click CLI deployment script. |
 
 ---
 
@@ -82,7 +82,7 @@ DataClaw ships with native Databricks Apps manifests ready for deployment:
 ### A. Dynamic Port & Network Binding
 Databricks Apps assigns a dynamic port via `$DATABRICKS_APP_PORT`.
 - **Host Binding**: The server **must listen on `0.0.0.0`**, not `127.0.0.1`. If bound to localhost, Databricks health checks fail.
-- **Port Resolution**: `src/console/api/server.ts` automatically binds `process.env.DATABRICKS_APP_PORT || process.env.PORT || 3000`.
+- **Port Resolution**: `src/backend/api/server.ts` automatically binds `process.env.DATABRICKS_APP_PORT || process.env.PORT || 3000`.
 
 ### B. Authentication Models
 Databricks Apps supports two authentication patterns:

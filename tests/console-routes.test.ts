@@ -3,13 +3,23 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addPlugin, capabilityCatalog, type PluginFacts } from "../src/capabilities/catalog";
-import { AGENT_BUSY } from "../src/console/api/capabilities-api";
-import { pluginsSummary } from "../src/console/api/plugins-api";
-import { handle, respond, routes } from "../src/console/api/routes";
-import { ConflictError, DatabricksStatusError, NotFoundError, ValidationError } from "../src/console/api/wire";
+import { AGENT_BUSY } from "../src/backend/api/capabilities-api";
+import { pluginsSummary } from "../src/backend/api/plugins-api";
+import { handle, respond, routes } from "../src/backend/api/routes";
+import { ConflictError, DatabricksStatusError, NotFoundError, ValidationError } from "../src/backend/api/wire";
 
 const tmp = mkdtempSync(join(tmpdir(), "dataclaw-routes-"));
-afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+const prevStorage = process.env.ANALYST_STORAGE;
+const prevPluginTimeout = process.env.DATACLAW_PLUGIN_TIMEOUT_MS;
+process.env.ANALYST_STORAGE = join(tmp, "console-routes.sqlite");
+process.env.DATACLAW_PLUGIN_TIMEOUT_MS = "500";
+afterAll(() => {
+    if (prevStorage !== undefined) process.env.ANALYST_STORAGE = prevStorage;
+    else delete process.env.ANALYST_STORAGE;
+    if (prevPluginTimeout !== undefined) process.env.DATACLAW_PLUGIN_TIMEOUT_MS = prevPluginTimeout;
+    else delete process.env.DATACLAW_PLUGIN_TIMEOUT_MS;
+    rmSync(tmp, { recursive: true, force: true });
+});
 
 const project = (name: string): string => {
     const root = join(tmp, name);
@@ -34,7 +44,7 @@ async function answer(method: string, path: string, body?: unknown): Promise<{ s
 
 describe("the console's pages", () => {
     test("a page answers with and without its trailing slash", async () => {
-        const { startServer } = await import("../src/console/api/server");
+        const { startServer } = await import("../src/backend/api/server");
         const server = startServer({ port: 0, hostname: "127.0.0.1" });
         try {
             for (const path of [
@@ -59,7 +69,7 @@ describe("the console's pages", () => {
     });
 
     test("startServer respects DATABRICKS_APP_PORT environment variable and binds 0.0.0.0", async () => {
-        const { startServer } = await import("../src/console/api/server");
+        const { startServer } = await import("../src/backend/api/server");
         const prevPort = process.env.DATABRICKS_APP_PORT;
         try {
             process.env.DATABRICKS_APP_PORT = "54321";
@@ -80,7 +90,7 @@ describe("the console's pages", () => {
     });
 
     test("production bundle uses react/jsx-runtime without jsxDEV", async () => {
-        const { startServer } = await import("../src/console/api/server");
+        const { startServer } = await import("../src/backend/api/server");
         const prevEnv = process.env.NODE_ENV;
         try {
             process.env.NODE_ENV = "production";
@@ -108,7 +118,7 @@ describe("the console's pages", () => {
 describe("the route table is data, not a listener", () => {
     test("importing the entry point starts nothing; startServer is the only listener", async () => {
         // The import must not bind a port: a console server would have kept this process alive.
-        const entry = await import("../src/console/api/server");
+        const entry = await import("../src/backend/api/server");
         expect(typeof entry.startServer).toBe("function");
         expect(typeof handle).toBe("function");
     });
