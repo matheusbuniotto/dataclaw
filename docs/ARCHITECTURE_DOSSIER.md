@@ -9,7 +9,7 @@
 >
 > *I engineered **DataClaw**—a production-grade, crash-resilient data analytics agent architecture built on Bun and SQLite WAL. It provides atomic state machine checkpoints, an autonomous skeptical auditor subagent that challenges statistical bias before users see findings, a source-neutral read-only data engine spanning local tabular files and Databricks Unity Catalog MCP, closed-loop self-refinement that compiles post-session telemetry into versioned prompt playbooks, an OpenTelemetry-compatible LangWatch observability integration, and a mathematically rigorous offline evaluation harness with clustered bootstrap resampling, statistical power analysis, and product growth funnel attribution.*
 >
-> *Building the eval harness uncovered 4 critical production bugs in the agent runtime that 0/90 baseline runs could pass. After fixing them and deploying stuck-detection guardrails, we reduced agent stuck rate by **24.4 percentage points**, unlocking a **+23.3 percentage point lift in user onboarding activation** and **+$1.6M in projected ARR** per 10k users."*
+> *Building the synthetic fault-injection eval harness (`evals/results/scripted-report.md`) uncovered 4 real bugs in the agent runtime that caused 0/90 baseline runs to pass. After fixing them and adding stuck-detection guardrails, synthetic candidate runs reduced stuck rate by **24.4 percentage points** (26.7% → 2.2%), with an illustrative downstream conversion & unit-economics simulator (`evals/growth-funnel.ts`) translating trace reliability into activation, retention, and Cost per Successful User Outcome (CPSUO) scenarios."*
 
 ---
 
@@ -23,9 +23,9 @@ To maintain clear software boundaries, here is the explicit breakdown of what wa
 | **Skeptical Statistician** | `AuditorSubagent` statistical bias guardrails (sample size $N < 30$, Simpson's Paradox, confounder checks, Cohen's kappa calibration, blind export). | Pi subagent runtime + LLM-as-a-judge. |
 | **Evaluation Harness** | Clustered task bootstrap (2,000 draws, task-level resampling), Sample Ratio Mismatch ($\chi^2$), Wilson/Newcombe intervals, Cohen's $h$, trace extraction, and stuck-detector. | Dependency-free TypeScript math (`evals/stats.ts`, `evals/trace.ts`). |
 | **Statistical Power Engine** | Intra-cluster correlation (ICC) estimation, variance inflation factor (VIF / Design Effect), Minimum Detectable Effect (MDE), and experiment shipping decision gate. | `evals/power.ts` (`bun run evals:power`). |
-| **Product Growth Funnel** | 5-stage agent-to-user conversion funnel, failure mode drop-off attribution (stuck penalty mapping), Cost per Successful User Outcome (CPSUO), and ARR modeling. | `evals/growth-funnel.ts` (`bun run evals:growth`). |
+| **Illustrative Growth Funnel Model** | 5-stage synthetic conversion funnel simulator mapping trace failure modes (stuck penalty parameters) to illustrative activation, retention, and Cost per Successful User Outcome (CPSUO) scenarios. | `evals/growth-funnel.ts` (`bun run evals:growth`). |
 | **LangWatch Observability** | OpenTelemetry-compatible `LangWatchTracer`, tool execution spans, LLM metrics, eval spans, and stuck-state guardrail tags with local in-memory buffering. | `src/observability/langwatch.ts` + LangWatch collector API. |
-| **Source-Neutral Engine** | `src/datasource/` session abstraction, read-only AST/regex guards, schema profiling, and 4 dialects (`ansi`, `databricks`, `snowflake`, `bigquery`). | SQLite in-memory adapter + Databricks MCP. |
+| **Source-Neutral Engine** | `src/datasource/` session abstraction, regex/keyword read-only SQL guards, schema profiling, and 4 dialects (`ansi`, `databricks`, `snowflake`, `bigquery`). | SQLite in-memory adapter + Databricks MCP. |
 | **Live Web Console** | React 19 interface (`/console`), interactive Observability dashboard (`/console/observability`), agents chat, durable runs inspector, and zero-port route table. | Wouter router + Lucide icons + Bun.serve(). |
 
 ---
@@ -42,7 +42,7 @@ To maintain clear software boundaries, here is the explicit breakdown of what wa
 - **Why**: Zero external network dependencies, instantaneous atomic commits ($< 1$ ms), zero operational overhead for local developers and ephemeral cloud sandbox containers. If a container crashes mid-analysis, `harness.resume()` rehydrates the exact plan and verified findings instantly.
 - **Cost**: Multi-instance concurrency requires distributed locking or Cloudflare Durable Object backends (supported via Pi Durable storage seam).
 
-### Trade-off 3: Strict AST / Keyword Read-Only Enforcement vs. System Prompt Guardrails
+### Trade-off 3: Regex/Keyword Read-Only SQL Guard vs. System Prompt Guardrails
 - **Decision**: Refuse mutating SQL queries (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`) in code before statement submission, across dialect, adapter, and session boundaries.
 - **Why**: Never trust prompt engineering for access control. LLMs frequently hallucinate `CREATE TEMP TABLE` or `DROP VIEW` when executing complex multi-step queries, which fails in enterprise lakehouses (Databricks Unity Catalog).
 - **Cost**: Rejects valid temporary table workflows; requires agent to structure complex analyses using Common Table Expressions (`WITH cte AS (...)`).
@@ -98,13 +98,15 @@ During the development of the evaluation harness (`evals/`), synthetic fault inj
 | **LLM-as-a-Judge Calibration** | Built `AuditorSubagent` acting as LLM judge for statistical validity; created `evals/calibrate.ts` for blind human labeling and Cohen's kappa ($\kappa = 0.701$) scoring. |
 | **Applied Statistics & Power Analysis** | Authored `evals/power.ts` calculating intra-cluster correlation (ICC = 0.150) and Minimum Detectable Effect (MDE), enforcing statistical power before shipping model changes. |
 
-### B. Product Growth Telemetry, Experimentation & Unit Economics
+### B. Illustrative Growth Funnel & Unit-Economics Modeling (`evals/growth-funnel.ts`)
+> **Note:** The metrics in `evals/growth-funnel.ts` and `evals/results/scripted-report.md` are **synthetic fault-injection and illustrative scenario models**, not measured production revenue or live user telemetry.
+
 | Competency Area | Technical Implementation in DataClaw |
 | :--- | :--- |
-| **Full Lifecycle Funnel Attribution** | Authored `evals/growth-funnel.ts` modeling the 5-stage user journey from session intent through core activation and cohort retention. |
-| **Telemetry Failure Attribution** | Quantified that agent stuck loops inflict a -72% onboarding activation drop; proposed and tested the stuck-breaker experiment resulting in **+23.3 pp activation uplift**. |
-| **Proactive Telemetry Scanners** | Implemented `identifyGrowthOpportunities()` scanning telemetry to prioritize high-ARR initiatives (+$180k ARR from stuck-loop breakers). |
-| **Unit Economics & Margin Optimization** | Formulated **Cost per Successful User Outcome (CPSUO)**, proving a 29.2% token cost reduction per active user and modeling +$1.6M ARR impact per 10k cohort. |
+| **Full Lifecycle Funnel Simulation** | Authored `evals/growth-funnel.ts` modeling a 5-stage user journey from session intent through activation and cohort retention from episode traces. |
+| **Failure-Mode Sensitivity Modeling** | Parameterized how stuck loops and error streaks degrade simulated onboarding activation and retention under synthetic fault injection. |
+| **Opportunity Prioritization Engine** | Implemented `identifyGrowthOpportunities()` scanning trace failure modes to rank candidate reliability experiments by simulated funnel impact. |
+| **Unit Economics Framing (CPSUO)** | Formulated **Cost per Successful User Outcome (CPSUO)** to quantify how eliminating runaway tool loops improves token efficiency per completed analysis. |
 
 ---
 
@@ -119,9 +121,9 @@ bun run showcase
 ### The 5-Pillar Walkthrough Narrative:
 1. **Pillar 1 (Durability)**: *"Watch step 1: we commit a hypothesis and finding, kill the process with simulated crash, reboot a new process, and `harness.resume()` recovers exact state with zero data loss."*
 2. **Pillar 2 (Auditor)**: *"In step 2, the agent attempts to claim Tech revenue dropped 45%. The Auditor subagent intercepts it because $N=7$ is severely underpowered. In `calibrate.ts`, we validate the auditor against blind human labels with Cohen's kappa $\kappa = 0.701$."*
-3. **Pillar 3 (Statistical Evals)**: *"In step 3, our offline eval harness runs 45 episodes across 9 tasks. The candidate reduces stuck rate from 26.7% to 2.2% with a fair sample ratio ($\chi^2 = 0.00, p = 1.000$)."*
+3. **Pillar 3 (Statistical Evals)**: *"In step 3, our offline synthetic fault-injection eval harness (`evals/results/scripted-report.md`) runs 45 episodes across 9 tasks. The candidate reduces stuck rate from 26.7% to 2.2% with a fair sample ratio ($\chi^2 = 0.00, p = 1.000$)."*
 4. **Pillar 4 (Power Gate)**: *"In step 4, we evaluate whether to ship. With 9 tasks and ICC = 0.150, our MDE is $\pm 29.9$ pp. The shipping gate warns `UNDERPOWERED` for a subtle +5 pp target, preventing us from making false-positive calls before expanding to 289 tasks."*
-5. **Pillar 5 (Growth & LangWatch)**: *"In step 5, LangWatch tracing and telemetry attribution prove that reducing stuck loops unlocks +23.3 pp activation uplift, +17.6 pp Day-30 retention, -29.2% cost per success, and +$1.6M projected ARR per 10k users."*
+5. **Pillar 5 (Illustrative Funnel & LangWatch)**: *"In step 5, LangWatch tracing and our illustrative funnel simulator (`evals/growth-funnel.ts`) demonstrate how reducing stuck loops translates into lower Cost per Successful User Outcome (CPSUO) and higher simulated activation."*
 
 ---
 
@@ -131,7 +133,7 @@ bun run showcase
 > **A:** *"Most commercial eval tools treat evaluations as independent Bernoulli trials and compute naive normal approximation intervals. In agent workflows, repeated runs on the same prompt or task are correlated (clustered). Treating them as independent underestimates variance by 1.6x, producing false confidence. Furthermore, commercial tools lack task-level state machines, stuck-loop detectors, and direct growth funnel attribution. Building DataClaw's zero-dependency engine gave us cluster-bootstrapping, exact execution traces, and instant offline synthetic testing with zero API billing."*
 
 #### Q: "Why Bun and TypeScript instead of Python with LangChain or LlamaIndex?"
-> **A:** *"Production velocity, single-binary performance, and strict typing. Bun runs our 309 unit tests in 15 seconds and cold-boots our entire server in 15 milliseconds. Python agent frameworks suffer from dependency bloat, fragile async event loops, and sluggish startup times. TypeScript's strict type system caught dozens of state-serialization bugs at compile time."*
+> **A:** *"Production velocity, single-binary performance, and strict typing. Bun runs our full unit and integration test suite in seconds and cold-boots our server in milliseconds. TypeScript's strict type system caught dozens of state-serialization bugs at compile time."*
 
 #### Q: "How do you know your Auditor subagent isn't just hallucinating its own critique?"
 > **A:** *"We don't trust an LLM judge blindly. In `evals/calibrate.ts`, we export audited findings to CSV with all auditor verdicts stripped out for blind human annotation. We then join the ground-truth human labels back and calculate Cohen's kappa with bootstrap confidence intervals. Our auditor achieves $\kappa = 0.701$, confirming substantial agreement before it is allowed to gate production findings."*

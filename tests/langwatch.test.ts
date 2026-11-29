@@ -99,7 +99,7 @@ describe("LangWatch observability", () => {
     });
 
     test("records sample trace and reflects in observability summary", () => {
-        const { getObservabilitySummary, recordSampleTrace } = require("../src/console/api/observability-api");
+        const { getObservabilitySummary, recordSampleTrace } = require("../src/backend/api/observability-api");
         const res = recordSampleTrace();
         expect(res.ok).toBe(true);
         expect(res.trace_id).toContain("tr-demo-");
